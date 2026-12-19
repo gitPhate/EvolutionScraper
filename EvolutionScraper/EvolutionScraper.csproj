@@ -9,7 +9,7 @@
 
   <ItemGroup>
     <PackageReference Include="NLog.Extensions.Logging" Version="6.3.0" />
-    <PackageReference Include="PuppeteerSharp" Version="25.15.0" />
+    <PackageReference Include="PuppeteerSharp" Version="26.3.0" />
   </ItemGroup>
 
   <ItemGroup>
