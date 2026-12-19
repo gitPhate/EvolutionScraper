@@ -1,3 +1,5 @@
+using Quartz;
+using Microsoft.Extensions.DependencyInjection;
 using EvolutionScraper.Service.Support.Quartz;
 
 namespace EvolutionScraper.Tests;
@@ -59,6 +61,38 @@ public sealed class BookingDayCalendarTests
         DateTimeOffset time = At0859(2026, 3, 22);
 
         Assert.Equal(time, calendar.GetNextIncludedTimeUtc(time));
+    }
+}
+
+public sealed class BookingDayCalendarSchedulerTests
+{
+    // The job store keeps a clone of the calendar: it must still be a BookingDayCalendar that filters by day
+    [Fact]
+    public async Task CalendarStoredInScheduler_KeepsTypeAndBookedDay()
+    {
+        ServiceCollection services = new();
+        services.AddQuartz(opt =>
+        {
+            opt.UseSimpleTypeLoader();
+            opt.UseInMemoryStore();
+            opt.AddCalendar<BookingDayCalendar>("cal", AddCalendarOptions.Replacing, c => c.BookedDay = DayOfWeek.Wednesday);
+        });
+        await using ServiceProvider provider = services.BuildServiceProvider();
+        IScheduler scheduler = await provider.GetRequiredService<ISchedulerFactory>().GetScheduler(TestContext.Current.CancellationToken);
+
+        try
+        {
+            ICalendar? stored = await scheduler.GetCalendar("cal", TestContext.Current.CancellationToken);
+
+            BookingDayCalendar calendar = Assert.IsType<BookingDayCalendar>(stored);
+            Assert.Equal(DayOfWeek.Wednesday, calendar.BookedDay);
+            Assert.True(calendar.IsTimeIncluded(new DateTimeOffset(new DateTime(2026, 3, 22, 8, 59, 0, DateTimeKind.Local))));
+            Assert.False(calendar.IsTimeIncluded(new DateTimeOffset(new DateTime(2026, 3, 23, 8, 59, 0, DateTimeKind.Local))));
+        }
+        finally
+        {
+            await scheduler.Shutdown(false, TestContext.Current.CancellationToken);
+        }
     }
 }
 

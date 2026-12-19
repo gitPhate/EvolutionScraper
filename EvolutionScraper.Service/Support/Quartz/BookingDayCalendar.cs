@@ -1,3 +1,4 @@
+using Quartz;
 using Quartz.Impl.Calendar;
 
 namespace EvolutionScraper.Service.Support.Quartz
@@ -11,6 +12,10 @@ namespace EvolutionScraper.Service.Support.Quartz
         public const string Name = "BookingDay";
 
         public DayOfWeek BookedDay { get; set; }
+
+        // The job store keeps a clone of the calendar: without this override Quartz 4 clones it into a plain
+        // BaseCalendar, which includes every day, so every job would fire daily
+        public override ICalendar Clone() => CloneFields(new BookingDayCalendar { BookedDay = BookedDay });
 
         public override bool IsTimeIncluded(DateTimeOffset timeUtc)
         {
